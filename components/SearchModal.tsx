@@ -4,17 +4,20 @@ import React, { useState, useEffect, useRef } from "react";
 import { Search, X, ArrowRight, Sparkles } from "lucide-react";
 import { Product } from "@/types";
 import { PRODUCTS } from "@/data/products";
+import { formatPrice } from "@/lib/utils/format";
 
 interface SearchModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSelectProduct: (product: Product) => void;
+  products?: Product[];
 }
 
 export const SearchModal: React.FC<SearchModalProps> = ({
   isOpen,
   onClose,
   onSelectProduct,
+  products = PRODUCTS,
 }) => {
   const [searchTerm, setSearchTerm] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -40,7 +43,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   if (!isOpen) return null;
 
   const filtered = searchTerm.trim()
-    ? PRODUCTS.filter(
+    ? products.filter(
       (p) =>
         p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         p.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -173,7 +176,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="font-heading font-extrabold text-sm text-slate-900">
-                      ${item.price.toFixed(2)}
+                      {formatPrice(item.price)}
                     </span>
                     <ArrowRight className="w-4 h-4 text-slate-300" />
                   </div>

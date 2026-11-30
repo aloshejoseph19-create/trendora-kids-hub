@@ -1,12 +1,16 @@
 "use client";
 
 import React from "react";
+import { useCart } from "@/context/CartContext";
 
-const WHATSAPP_NUMBER = "919747476002"; // Store owner's WhatsApp
+const DEFAULT_WHATSAPP_NUMBER = "919747476002"; // Store owner's fallback WhatsApp
 const DEFAULT_MESSAGE = "Hi! I'm browsing Trendora Kids Hub and would love some help 😊";
 
 export const WhatsAppButton: React.FC = () => {
-  const href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(DEFAULT_MESSAGE)}`;
+  const { storeSettings } = useCart();
+  const cleanNumber =
+    (storeSettings.whatsappNumber || "").replace(/[^0-9]/g, "") || DEFAULT_WHATSAPP_NUMBER;
+  const href = `https://wa.me/${cleanNumber}?text=${encodeURIComponent(DEFAULT_MESSAGE)}`;
 
   return (
     <a

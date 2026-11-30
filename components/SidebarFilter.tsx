@@ -4,12 +4,15 @@ import React from "react";
 import { Filter, RotateCcw, Check, Sparkles, ChevronDown } from "lucide-react";
 import { FilterState, AgeGroup, Category, Gender } from "@/types";
 import { AVAILABLE_COLORS, AVAILABLE_SIZES } from "@/data/products";
+import { CURRENCY_SYMBOL } from "@/lib/utils/format";
 
 interface SidebarFilterProps {
   filters: FilterState;
   onFilterChange: (filters: FilterState) => void;
   onResetFilters: () => void;
   totalFilteredCount: number;
+  categories?: string[];
+  maxPrice?: number;
 }
 
 export const SidebarFilter: React.FC<SidebarFilterProps> = ({
@@ -17,16 +20,12 @@ export const SidebarFilter: React.FC<SidebarFilterProps> = ({
   onFilterChange,
   onResetFilters,
   totalFilteredCount,
+  categories = ["Dresses & Outfits", "Toys & Games", "Accessories", "Everyday Basics"],
+  maxPrice = 5000,
 }) => {
   const ageGroupOptions: AgeGroup[] = ["Baby (0-24M)", "Toddler (2-4Y)", "Kids (5-12Y)"];
 
-  const categoryOptions: Category[] = [
-    "All",
-    "Dresses & Outfits",
-    "Toys & Games",
-    "Accessories",
-    "Everyday Basics",
-  ];
+  const categoryOptions: string[] = ["All", ...Array.from(new Set(categories))];
 
   const genderOptions: Gender[] = ["All", "Girls", "Boys", "Gender Neutral"];
 
@@ -60,7 +59,7 @@ export const SidebarFilter: React.FC<SidebarFilterProps> = ({
     filters.ageGroups.length > 0 ||
     filters.sizes.length > 0 ||
     filters.colors.length > 0 ||
-    filters.priceRange[1] < 100 ||
+    filters.priceRange[1] < maxPrice ||
     filters.searchQuery !== "";
 
   return (
@@ -101,7 +100,7 @@ export const SidebarFilter: React.FC<SidebarFilterProps> = ({
             return (
               <button
                 key={cat}
-                onClick={() => onFilterChange({ ...filters, category: cat })}
+                onClick={() => onFilterChange({ ...filters, category: cat as Category })}
                 className={`w-full text-left px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-lg sm:rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center justify-between ${
                   isSelected
                     ? "bg-slate-900 text-white shadow-xs"
@@ -268,27 +267,27 @@ export const SidebarFilter: React.FC<SidebarFilterProps> = ({
             Max Price
           </label>
           <span className="text-xs font-extrabold text-slate-900">
-            ${filters.priceRange[1]}
+            {CURRENCY_SYMBOL}{filters.priceRange[1]}
           </span>
         </div>
         <input
           type="range"
-          min="15"
-          max="100"
-          step="5"
-          value={filters.priceRange[1]}
+          min="100"
+          max={maxPrice}
+          step="100"
+          value={Math.min(filters.priceRange[1], maxPrice)}
           onChange={(e) =>
             onFilterChange({
               ...filters,
-              priceRange: [filters.priceRange[0], parseInt(e.target.value)],
+              priceRange: [filters.priceRange[0], parseInt(e.target.value, 10)],
             })
           }
           className="w-full accent-brand-coral cursor-pointer"
         />
         <div className="flex justify-between text-[10px] sm:text-[11px] text-slate-400 font-medium">
-          <span>$15</span>
-          <span>$50</span>
-          <span>$100</span>
+          <span>{CURRENCY_SYMBOL}100</span>
+          <span>{CURRENCY_SYMBOL}{Math.round(maxPrice / 2)}</span>
+          <span>{CURRENCY_SYMBOL}{maxPrice}</span>
         </div>
       </div>
     </aside>

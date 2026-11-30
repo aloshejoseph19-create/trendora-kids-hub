@@ -14,8 +14,9 @@ export interface ColorSwatch {
 export interface Product {
   id: string;
   name: string;
-  category: "Dresses & Outfits" | "Toys & Games" | "Accessories" | "Everyday Basics";
+  category: "Dresses & Outfits" | "Toys & Games" | "Accessories" | "Everyday Basics" | string;
   categories?: Category[];
+  categoryId?: string;
   ageGroup: AgeGroup;
   ageGroups?: AgeGroup[];
   gender: Gender;
@@ -24,7 +25,7 @@ export interface Product {
   originalPrice?: number;
   rating: number;
   reviewCount: number;
-  badge?: "Bestseller" | "Organic" | "Sale" | "New" | "Staff Pick";
+  badge?: "Bestseller" | "Organic" | "Sale" | "New" | "Staff Pick" | string;
   images: string[];
   colors: ColorSwatch[];
   sizes: string[];
@@ -33,6 +34,7 @@ export interface Product {
   material: string;
   careInstructions: string;
   inStock: boolean;
+  stock?: number;
 }
 
 export interface FilterState {

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Star, Eye, Heart, Ruler, ShoppingBag, Check } from "lucide-react";
 import { Product } from "@/types";
 import { useCart } from "@/context/CartContext";
+import { formatPrice } from "@/lib/utils/format";
 
 interface ProductCardProps {
   product: Product;
@@ -36,6 +37,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   }, [activeColors, product.colors]);
   const [isHovered, setIsHovered] = useState(false);
   const [addedAnimation, setAddedAnimation] = useState(false);
+
+  const isOutOfStock = !product.inStock || (product.stock !== undefined && product.stock <= 0);
 
   const discountPercent = product.originalPrice
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
@@ -78,7 +81,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
         {/* Floating Badges */}
         <div className="absolute top-2 left-2 sm:top-2.5 sm:left-2.5 flex flex-col gap-1 z-10 pointer-events-none">
-          {product.badge && (
+          {isOutOfStock ? (
+            <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[11px] font-bold uppercase tracking-wider shadow-2xs bg-slate-900/90 text-white backdrop-blur-xs">
+              Out of Stock
+            </span>
+          ) : product.badge ? (
             <span
               className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[11px] font-bold uppercase tracking-wider shadow-2xs backdrop-blur-xs ${
                 product.badge === "Sale"
@@ -93,7 +100,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               {product.badge}
               {product.badge === "Sale" && discountPercent > 0 && ` -${discountPercent}%`}
             </span>
-          )}
+          ) : null}
         </div>
 
         {/* Wishlist Button */}
@@ -196,29 +203,38 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <div className="min-w-0">
             <div className="flex items-baseline gap-1 sm:gap-1.5 flex-wrap">
               <span className="font-heading font-extrabold text-sm sm:text-base lg:text-lg text-slate-900">
-                ${product.price.toFixed(2)}
+                {formatPrice(product.price)}
               </span>
               {product.originalPrice && (
                 <span className="text-[10px] sm:text-xs text-slate-400 line-through">
-                  ${product.originalPrice.toFixed(2)}
+                  {formatPrice(product.originalPrice)}
                 </span>
               )}
             </div>
-            <span className="text-[9px] sm:text-[10px] text-brand-mint font-semibold block leading-none mt-0.5">
-              {product.sizes.length} sizes
-            </span>
+            {isOutOfStock ? (
+              <span className="text-[9px] sm:text-[10px] text-rose-500 font-bold block leading-none mt-0.5">
+                Out of Stock
+              </span>
+            ) : (
+              <span className="text-[9px] sm:text-[10px] text-brand-mint font-semibold block leading-none mt-0.5">
+                {product.sizes.length} sizes
+              </span>
+            )}
           </div>
 
           {/* Quick Add to Bag CTA button */}
           <button
             onClick={handleQuickAdd}
+            disabled={isOutOfStock}
             className={`p-2 sm:p-2.5 rounded-lg sm:rounded-xl font-bold transition-all duration-200 active:scale-95 shadow-2xs flex items-center justify-center shrink-0 ${
-              addedAnimation
+              isOutOfStock
+                ? "bg-slate-100 text-slate-400 cursor-not-allowed shadow-none"
+                : addedAnimation
                 ? "bg-brand-mint text-white"
                 : "bg-brand-yellow hover:bg-brand-yellow-hover text-slate-950 hover:shadow-md"
             }`}
-            title="Quick add to bag"
-            aria-label={`Add ${product.name} to bag`}
+            title={isOutOfStock ? "Out of stock" : "Quick add to bag"}
+            aria-label={isOutOfStock ? `${product.name} is out of stock` : `Add ${product.name} to bag`}
           >
             {addedAnimation ? (
               <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[3]" />

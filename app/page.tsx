@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { AnnouncementBar } from "@/components/AnnouncementBar";
 import { Navbar } from "@/components/Navbar";
 import { Hero } from "@/components/Hero";
@@ -14,11 +14,64 @@ import { SearchModal } from "@/components/SearchModal";
 import { Footer } from "@/components/Footer";
 import { PRODUCTS } from "@/data/products";
 import { Product, FilterState, AgeGroup, Category, Gender } from "@/types";
+import { productsService } from "@/lib/services/productsService";
 import { useCart } from "@/context/CartContext";
 import { CheckCircle2, X } from "lucide-react";
 
 export default function Home() {
   const { toastMessage, clearToast } = useCart();
+
+  const [products, setProducts] = useState<Product[]>([]);
+  const [storefrontCategories, setStorefrontCategories] = useState<string[]>([
+    "Dresses & Outfits",
+    "Toys & Games",
+    "Accessories",
+    "Everyday Basics",
+  ]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const maxCatalogPrice = useMemo(() => {
+    const highest = products.reduce((max, p) => Math.max(max, Number(p.price) || 0), 0);
+    return Math.max(5000, Math.ceil(highest / 500) * 500);
+  }, [products]);
+
+  // Live Supabase storefront catalog synchronization
+  const loadStorefrontData = React.useCallback(async () => {
+    try {
+      setIsLoading(true);
+      setErrorMessage(null);
+      const [res, cats] = await Promise.all([
+        productsService.getStorefrontProducts(),
+        productsService.getStorefrontCategories(),
+      ]);
+      setProducts(res.data);
+      const productCats = res.data.map((p) => p.category).filter(Boolean);
+      const mergedCats = Array.from(new Set([...cats, ...productCats]));
+      if (mergedCats.length > 0) {
+        setStorefrontCategories(mergedCats);
+      }
+      const nextCeiling = Math.max(
+        5000,
+        ...res.data.map((p) => Math.ceil((Number(p.price) || 0) / 500) * 500)
+      );
+      setFilters((prev) =>
+        prev.priceRange[1] >= 5000 || prev.priceRange[1] === 100
+          ? { ...prev, priceRange: [0, nextCeiling] }
+          : prev
+      );
+    } catch (err: any) {
+      console.error("Storefront catalog load failure:", err);
+      setErrorMessage(err?.message || "Failed to load products from database.");
+      setProducts([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadStorefrontData();
+  }, [loadStorefrontData]);
 
   // Filter State
   const initialFilters: FilterState = {
@@ -28,7 +81,7 @@ export default function Home() {
     gender: "All",
     sizes: [],
     colors: [],
-    priceRange: [0, 100],
+    priceRange: [0, maxCatalogPrice],
     sortBy: "featured",
   };
 
@@ -89,7 +142,7 @@ export default function Home() {
 
   // Filtered and sorted products
   const filteredProducts = useMemo(() => {
-    return PRODUCTS.filter((product) => {
+    return products.filter((product) => {
       // 1. Search Query
       if (filters.searchQuery.trim()) {
         const query = filters.searchQuery.toLowerCase();
@@ -160,7 +213,7 @@ export default function Home() {
       }
       return 0; // featured default
     });
-  }, [filters]);
+  }, [products, filters]);
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
@@ -211,6 +264,8 @@ export default function Home() {
                   onFilterChange={setFilters}
                   onResetFilters={handleResetFilters}
                   totalFilteredCount={filteredProducts.length}
+                  categories={storefrontCategories}
+                  maxPrice={maxCatalogPrice}
                 />
               </div>
 
@@ -218,9 +273,13 @@ export default function Home() {
               <div className="lg:col-span-9">
                 <ProductGrid
                   products={filteredProducts}
+                  isLoading={isLoading}
+                  errorMessage={errorMessage}
+                  onRetry={loadStorefrontData}
                   filters={filters}
                   onFilterChange={setFilters}
                   onResetFilters={handleResetFilters}
+                  maxPrice={maxCatalogPrice}
                   onQuickView={(p) => setQuickViewProduct(p)}
                   onOpenSizeGuide={() => setIsSizeGuideOpen(true)}
                   onToggleMobileFilter={() => setMobileFilterOpen(true)}
@@ -264,6 +323,8 @@ export default function Home() {
                   onFilterChange={setFilters}
                   onResetFilters={handleResetFilters}
                   totalFilteredCount={filteredProducts.length}
+                  categories={storefrontCategories}
+                  maxPrice={maxCatalogPrice}
                 />
               </div>
 
@@ -308,6 +369,7 @@ export default function Home() {
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
         onSelectProduct={(p) => setQuickViewProduct(p)}
+        products={products}
       />
 
       {/* Toast Notification Alert */}

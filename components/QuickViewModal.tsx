@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Product, ColorSwatch } from "@/types";
 import { useCart } from "@/context/CartContext";
+import { formatPrice } from "@/lib/utils/format";
 
 interface QuickViewModalProps {
   product: Product | null;
@@ -86,6 +87,10 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
       onClose();
     }
   };
+
+  const isOutOfStock = Boolean(
+    product && (!product.inStock || (product.stock !== undefined && product.stock <= 0))
+  );
 
   const discountPercent = product.originalPrice
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
@@ -214,12 +219,12 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
             </h2>
             <div className="flex items-center gap-2 sm:gap-3 mt-1 sm:mt-2">
               <span className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                ${product.price.toFixed(2)}
+                {formatPrice(product.price)}
               </span>
               {product.originalPrice && (
                 <>
                   <span className="text-xs sm:text-base text-slate-400 line-through">
-                    ${product.originalPrice.toFixed(2)}
+                    {formatPrice(product.originalPrice)}
                   </span>
                   <span className="text-[10px] sm:text-xs font-bold text-brand-coral bg-brand-coral/10 px-1.5 py-0.5 rounded-full">
                     Save {discountPercent}%
@@ -340,7 +345,13 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
                   {quantity}
                 </span>
                 <button
-                  onClick={() => setQuantity(quantity + 1)}
+                  onClick={() => {
+                    const maxQty =
+                      product.stock !== undefined && product.stock > 0
+                        ? product.stock
+                        : 50;
+                    setQuantity(Math.min(maxQty, quantity + 1));
+                  }}
                   className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-600 hover:bg-white transition-colors font-bold text-sm"
                 >
                   +
@@ -350,18 +361,26 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
               {/* Add to Bag Button */}
               <button
                 onClick={handleAddToCart}
-                disabled={(product.colors.length > 0 && !selectedColor) || !selectedSize}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 sm:py-3.5 px-4 sm:px-6 rounded-xl sm:rounded-2xl bg-brand-yellow hover:bg-brand-yellow-hover text-slate-950 font-heading font-bold text-xs sm:text-base shadow-md hover:shadow-lg transition-all active:scale-95 disabled:opacity-50"
+                disabled={isOutOfStock || (product.colors.length > 0 && !selectedColor) || !selectedSize}
+                className={`flex-1 inline-flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 sm:py-3.5 px-4 sm:px-6 rounded-xl sm:rounded-2xl font-heading font-bold text-xs sm:text-base shadow-md transition-all active:scale-95 ${
+                  isOutOfStock
+                    ? "bg-slate-200 text-slate-400 cursor-not-allowed shadow-none"
+                    : "bg-brand-yellow hover:bg-brand-yellow-hover text-slate-950 hover:shadow-lg disabled:opacity-50"
+                }`}
               >
-                <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 text-slate-950 shrink-0" />
-                <span>Add to Bag • ${(product.price * quantity).toFixed(2)}</span>
+                <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 text-current shrink-0" />
+                <span>
+                  {isOutOfStock
+                    ? "Out of Stock"
+                    : `Add to Bag • ${formatPrice(product.price * quantity)}`}
+                </span>
               </button>
             </div>
 
             <div className="flex items-center justify-between text-[11px] sm:text-xs text-slate-500 pt-1.5 sm:pt-2 border-t border-slate-100">
               <span className="flex items-center gap-1 sm:gap-1.5">
-                <Truck className="w-3.5 h-3.5 text-brand-mint shrink-0" />
-                In stock, ships today
+                <Truck className={`w-3.5 h-3.5 shrink-0 ${isOutOfStock ? "text-slate-400" : "text-brand-mint"}`} />
+                {isOutOfStock ? "Temporarily out of stock" : "In stock, ships today"}
               </span>
               <span>Free 30-day trial & exchanges</span>
             </div>

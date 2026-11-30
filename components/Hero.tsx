@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from "react";
 import { ArrowRight, Sparkles, ShieldCheck, Heart, Star } from "lucide-react";
 import { AgeGroup, Category } from "@/types";
+import { homepageService } from "@/lib/services/homepageService";
+import { AdminBanner } from "@/lib/services/adminData";
 
 interface HeroProps {
   onShopNowClick: () => void;
@@ -10,34 +12,38 @@ interface HeroProps {
   onSelectCategory: (category: Category) => void;
 }
 
-const HERO_SLIDES = [
+const DEFAULT_HERO_SLIDES = [
   {
     image: "/hero/hero-1.jpg",
     alt: "Streetwear hoodie and denim set for boys",
     tag: "Trending Streetwear",
     title: "Oversized Vintage Car Pullover",
-    price: "$38.00",
+    meta: "₹1,299",
+    ctaLink: "#catalog-section",
   },
   {
     image: "/hero/hero-2.jpg",
     alt: "Striped sunset cardigan and denim shorts for girls",
     tag: "Summer Knits",
     title: "Striped Sunset Button Cardigan",
-    price: "$34.00",
+    meta: "₹1,199",
+    ctaLink: "#catalog-section",
   },
   {
     image: "/hero/hero-3.jpg",
     alt: "Classic blue plaid flannel shirt and beanie",
     tag: "Everyday Classics",
     title: "Heritage Check Flannel Shirt",
-    price: "$32.00",
+    meta: "₹1,099",
+    ctaLink: "#catalog-section",
   },
   {
     image: "/hero/hero-4.jpg",
     alt: "Joyful play vest and relaxed chinos outfit",
     tag: "Playful Explorer",
     title: "Adventure Utility Vest & Chinos",
-    price: "$42.00",
+    meta: "₹1,499",
+    ctaLink: "#catalog-section",
   },
 ];
 
@@ -46,18 +52,53 @@ export const Hero: React.FC<HeroProps> = ({
   onSelectAgeGroup,
   onSelectCategory,
 }) => {
+  const [liveBanners, setLiveBanners] = useState<AdminBanner[]>([]);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
-  // 2-second automatic slideshow timeline
   useEffect(() => {
-    if (isPaused) return;
+    let active = true;
+    homepageService
+      .getStorefrontBanners()
+      .then((rows) => {
+        if (active && Array.isArray(rows) && rows.length > 0) {
+          setLiveBanners(rows);
+          setCurrentSlide(0);
+        }
+      })
+      .catch(() => {
+        // Keep default visual slides if banner fetch fails offline
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const slides =
+    liveBanners.length > 0
+      ? liveBanners.map((b) => ({
+          image: b.imageUrl || "/hero-1.jpg",
+          alt: b.title,
+          tag: b.badgeText || "Featured Collection",
+          title: b.title,
+          meta: b.ctaText || "Shop Now",
+          ctaLink: b.ctaLink || "#catalog-section",
+        }))
+      : DEFAULT_HERO_SLIDES;
+
+  const activeBanner = liveBanners[0];
+
+  // Automatic slideshow timeline
+  useEffect(() => {
+    if (isPaused || slides.length <= 1) return;
     const interval = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, 2000);
+      setCurrentSlide((prev) => (prev + 1) % slides.length);
+    }, 3000);
 
     return () => clearInterval(interval);
-  }, [isPaused]);
+  }, [isPaused, slides.length]);
+
+  const activeSlide = slides[currentSlide % slides.length] || slides[0];
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-surface-subtle via-white to-white pt-5 pb-8 sm:pt-12 sm:pb-20">
       {/* Subtle organic decorative background circles (minimalist, low opacity) */}
@@ -70,18 +111,28 @@ export const Hero: React.FC<HeroProps> = ({
             {/* Playful pill badge */}
             <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-brand-yellow/15 text-slate-800 text-[11px] sm:text-sm font-semibold tracking-wide border border-brand-yellow/30 shadow-2xs">
               <span className="w-2 h-2 rounded-full bg-brand-yellow animate-ping" />
-              <span>New Spring & Summer Edit 2026</span>
+              <span>{activeBanner?.badgeText || "New Spring & Summer Edit 2026"}</span>
               <Sparkles className="w-3.5 h-3.5 text-brand-yellow-hover ml-0.5" />
             </div>
 
             {/* Main Playful Headline */}
             <h1 className="font-heading font-extrabold text-[26px] sm:text-5xl lg:text-6xl text-slate-900 tracking-tight leading-[1.18] sm:leading-[1.12]">
-              Dressed for <span className="text-brand-coral underline decoration-brand-yellow/60 decoration-wavy decoration-2">Wonder</span>, Built for Pure Everyday Play.
+              {activeBanner?.title ? (
+                activeBanner.title
+              ) : (
+                <>
+                  Dressed for <span className="text-brand-coral underline decoration-brand-yellow/60 decoration-wavy decoration-2">Wonder</span>, Built for Pure Everyday Play.
+                </>
+              )}
             </h1>
 
             {/* Subtitle with generous whitespace */}
             <p className="text-xs sm:text-base lg:text-lg text-slate-600 max-w-2xl mx-auto lg:mx-0 font-normal leading-relaxed">
-              Thoughtfully curated childrenswear, heirloom wooden toys, and baby essentials crafted with <strong className="font-semibold text-slate-800">100% GOTS organic cotton</strong> and baby-safe non-toxic dyes.
+              {activeBanner?.subtitle || (
+                <>
+                  Thoughtfully curated childrenswear, heirloom wooden toys, and baby essentials crafted with <strong className="font-semibold text-slate-800">100% GOTS organic cotton</strong> and baby-safe non-toxic dyes.
+                </>
+              )}
             </p>
 
             {/* Call-to-Action Group */}
@@ -171,8 +222,8 @@ export const Hero: React.FC<HeroProps> = ({
                 className="relative z-10 rounded-2xl sm:rounded-3xl overflow-hidden bg-white shadow-xl sm:shadow-2xl border-2 sm:border-4 border-white aspect-[4/5] sm:aspect-[3/4] group"
               >
                 {/* Images Layer */}
-                {HERO_SLIDES.map((slide, index) => {
-                  const isActive = index === currentSlide;
+                {slides.map((slide, index) => {
+                  const isActive = index === currentSlide % slides.length;
                   return (
                     <div
                       key={index}
@@ -193,28 +244,38 @@ export const Hero: React.FC<HeroProps> = ({
                 })}
 
                 {/* Floating On-Image Tag */}
-                <div className="absolute bottom-3 left-3 right-3 sm:bottom-5 sm:left-5 sm:right-5 z-20 flex items-center justify-between text-white backdrop-blur-md bg-white/20 p-2 sm:p-3 rounded-xl sm:rounded-2xl border border-white/30 transition-all duration-300">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (activeSlide.ctaLink && activeSlide.ctaLink.startsWith("http")) {
+                      window.open(activeSlide.ctaLink, "_blank", "noopener,noreferrer");
+                    } else {
+                      onShopNowClick();
+                    }
+                  }}
+                  className="absolute bottom-3 left-3 right-3 sm:bottom-5 sm:left-5 sm:right-5 z-20 flex items-center justify-between text-white text-left backdrop-blur-md bg-white/20 hover:bg-white/25 p-2 sm:p-3 rounded-xl sm:rounded-2xl border border-white/30 transition-all duration-300"
+                >
                   <div className="min-w-0 pr-2">
                     <p className="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-100 font-bold truncate">
-                      {HERO_SLIDES[currentSlide].tag}
+                      {activeSlide.tag}
                     </p>
                     <p className="font-heading font-bold text-xs sm:text-sm text-white truncate">
-                      {HERO_SLIDES[currentSlide].title}
+                      {activeSlide.title}
                     </p>
                   </div>
-                  <span className="font-bold text-brand-yellow text-sm sm:text-base flex-shrink-0">
-                    {HERO_SLIDES[currentSlide].price}
+                  <span className="font-bold text-brand-yellow text-xs sm:text-sm flex-shrink-0">
+                    {activeSlide.meta}
                   </span>
-                </div>
+                </button>
 
                 {/* Slideshow Progress / Pagination Dots */}
                 <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-20 flex items-center gap-1 sm:gap-1.5 bg-black/35 backdrop-blur-md px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-full border border-white/20">
-                  {HERO_SLIDES.map((_, index) => (
+                  {slides.map((_, index) => (
                     <button
                       key={index}
                       onClick={() => setCurrentSlide(index)}
                       className={`h-1.5 rounded-full transition-all duration-300 ${
-                        index === currentSlide
+                        index === currentSlide % slides.length
                           ? "w-5 sm:w-6 bg-brand-yellow shadow-xs"
                           : "w-1.5 bg-white/60 hover:bg-white"
                       }`}

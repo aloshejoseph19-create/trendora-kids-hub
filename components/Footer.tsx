@@ -2,10 +2,20 @@
 
 import React, { useState } from "react";
 import { Sparkles, ArrowRight, Heart, ShieldCheck, Mail, Check, MapPin, MessageCircle, Phone, Instagram, Navigation } from "lucide-react";
+import { useCart } from "@/context/CartContext";
 
 export const Footer: React.FC = () => {
+  const { storeSettings } = useCart();
   const [email, setEmail] = useState("");
   const [isSubscribed, setIsSubscribed] = useState(false);
+
+  const whatsappDigits =
+    (storeSettings.whatsappNumber || "").replace(/[^0-9]/g, "") || "919747476002";
+  const displayPhone =
+    whatsappDigits.startsWith("91") && whatsappDigits.length > 10
+      ? whatsappDigits.slice(2)
+      : whatsappDigits;
+  const storeTagline = storeSettings.storeTagline || "Trend That Speaks.";
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,7 +95,7 @@ export const Footer: React.FC = () => {
                   kids hub
                 </span>
                 <p className="text-[10px] sm:text-[11px] text-brand-yellow font-semibold tracking-wide mt-0.5 sm:mt-1">
-                  Trend That Speaks.
+                  {storeTagline}
                 </p>
               </div>
             </div>
@@ -123,13 +133,13 @@ export const Footer: React.FC = () => {
 
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <a
-                  href="https://wa.me/919747476002"
+                  href={`https://wa.me/${whatsappDigits}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 text-[11px] sm:text-xs font-bold transition-colors group"
                 >
                   <MessageCircle className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-400 group-hover:scale-110 transition-transform" />
-                  <span>WhatsApp: 9747476002</span>
+                  <span>WhatsApp: {displayPhone}</span>
                 </a>
 
                 <a
@@ -186,15 +196,26 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2 text-xs text-slate-400">
               <li>
                 <a
-                  href="https://wa.me/919747476002"
+                  href={`https://wa.me/${whatsappDigits}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 font-semibold transition-colors"
                 >
                   <MessageCircle className="w-3.5 h-3.5" />
-                  WhatsApp: 9747476002
+                  WhatsApp: {displayPhone}
                 </a>
               </li>
+              {storeSettings.supportEmail && (
+                <li>
+                  <a
+                    href={`mailto:${storeSettings.supportEmail}`}
+                    className="inline-flex items-center gap-1.5 text-slate-300 hover:text-white transition-colors break-all"
+                  >
+                    <Mail className="w-3.5 h-3.5 text-brand-yellow flex-shrink-0" />
+                    <span>{storeSettings.supportEmail}</span>
+                  </a>
+                </li>
+              )}
               <li>
                 <a
                   href="https://www.google.com/maps/dir/?api=1&destination=12.192970996477367,75.46639052329934"

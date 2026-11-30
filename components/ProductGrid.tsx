@@ -1,15 +1,20 @@
 "use client";
 
 import React from "react";
-import { SlidersHorizontal, ArrowUpDown, X, Sparkles, PackageX } from "lucide-react";
+import { SlidersHorizontal, ArrowUpDown, X, Sparkles, PackageX, AlertCircle, RotateCcw } from "lucide-react";
 import { Product, FilterState } from "@/types";
 import { ProductCard } from "@/components/ProductCard";
+import { CURRENCY_SYMBOL } from "@/lib/utils/format";
 
 interface ProductGridProps {
   products: Product[];
+  isLoading?: boolean;
+  errorMessage?: string | null;
+  onRetry?: () => void;
   filters: FilterState;
   onFilterChange: (filters: FilterState) => void;
   onResetFilters: () => void;
+  maxPrice?: number;
   onQuickView: (product: Product) => void;
   onOpenSizeGuide: () => void;
   onToggleMobileFilter: () => void;
@@ -19,9 +24,13 @@ interface ProductGridProps {
 
 export const ProductGrid: React.FC<ProductGridProps> = ({
   products,
+  isLoading = false,
+  errorMessage = null,
+  onRetry,
   filters,
   onFilterChange,
   onResetFilters,
+  maxPrice = 5000,
   onQuickView,
   onOpenSizeGuide,
   onToggleMobileFilter,
@@ -59,11 +68,11 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
           colors: filters.colors.filter((c) => c !== color),
         }),
     })),
-    ...(filters.priceRange[1] < 100
+    ...(filters.priceRange[1] < maxPrice
       ? [
           {
-            label: `Max $${filters.priceRange[1]}`,
-            remove: () => onFilterChange({ ...filters, priceRange: [0, 100] }),
+            label: `Max ${CURRENCY_SYMBOL}${filters.priceRange[1]}`,
+            remove: () => onFilterChange({ ...filters, priceRange: [0, maxPrice] }),
           },
         ]
       : []),
@@ -162,8 +171,46 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
         </div>
       )}
 
-      {/* Products Grid or Empty State */}
-      {products.length === 0 ? (
+      {/* Products Grid, Error State, Loading Skeleton, or Empty State */}
+      {errorMessage ? (
+        <div className="bg-white rounded-3xl p-8 sm:p-12 text-center border border-red-100 shadow-xs max-w-md mx-auto my-8 sm:my-12 space-y-3 sm:space-y-4">
+          <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-red-50 text-red-500 mx-auto flex items-center justify-center">
+            <AlertCircle className="w-6 h-6 sm:w-8 sm:h-8" />
+          </div>
+          <h3 className="font-heading font-bold text-lg sm:text-xl text-slate-900">
+            Catalog Error
+          </h3>
+          <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+            {errorMessage}
+          </p>
+          {onRetry && (
+            <button
+              onClick={onRetry}
+              className="px-5 py-2.5 sm:px-6 sm:py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold font-heading shadow-md transition-all inline-flex items-center gap-2 mx-auto"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Retry</span>
+            </button>
+          )}
+        </div>
+      ) : isLoading ? (
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-5 lg:gap-6">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div
+              key={i}
+              className="bg-white rounded-2xl sm:rounded-3xl p-2.5 sm:p-3.5 border border-slate-100 animate-pulse space-y-3"
+            >
+              <div className="aspect-square w-full rounded-xl sm:rounded-2xl bg-slate-200" />
+              <div className="h-3 bg-slate-200 rounded w-24" />
+              <div className="h-4 bg-slate-200 rounded w-3/4" />
+              <div className="flex justify-between items-center pt-2 border-t border-slate-100">
+                <div className="h-5 bg-slate-200 rounded w-16" />
+                <div className="w-8 h-8 rounded-xl bg-slate-200" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : products.length === 0 ? (
         <div className="bg-white rounded-3xl p-8 sm:p-12 text-center border border-slate-200/80 shadow-xs max-w-md mx-auto my-8 sm:my-12 space-y-3 sm:space-y-4">
           <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-amber-50 text-amber-500 mx-auto flex items-center justify-center">
             <PackageX className="w-6 h-6 sm:w-8 sm:h-8" />

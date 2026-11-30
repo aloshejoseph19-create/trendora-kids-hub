@@ -2,8 +2,16 @@
 
 import React from "react";
 import { Sparkles, Leaf, Shield, RefreshCw, Truck, Droplets } from "lucide-react";
+import { useCart } from "@/context/CartContext";
+import { formatCompactPrice } from "@/lib/utils/format";
 
 export const TrustIndicators: React.FC = () => {
+  const { storeSettings } = useCart();
+  const thresholdLabel =
+    storeSettings.freeShippingThreshold > 0
+      ? `Fast 2-4 business day dispatch on all orders over ${formatCompactPrice(storeSettings.freeShippingThreshold)}`
+      : "Fast 2-4 business day free express dispatch on every order";
+
   const indicators = [
     {
       icon: Leaf,
@@ -26,7 +34,7 @@ export const TrustIndicators: React.FC = () => {
     {
       icon: Truck,
       title: "Free Express Shipping",
-      subtitle: "Fast 2-4 business day dispatch on all orders over $50",
+      subtitle: thresholdLabel,
       badgeColor: "bg-rose-50 text-rose-600 border-rose-100",
     },
   ];
