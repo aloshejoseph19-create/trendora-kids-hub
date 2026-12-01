@@ -1,5 +1,5 @@
 import { AdminProduct } from "./adminData";
-import { Product } from "../../types";
+import { ALLOWED_PRODUCT_CATEGORIES, Product } from "../../types";
 import { PRODUCTS } from "../../data/products";
 import { isSupabaseConfigured, createBrowserSupabaseClient } from "../supabase/client";
 import {
@@ -135,9 +135,7 @@ export const productsService = {
         ];
 
         const colors = rawColors.length > 0 ? rawColors : defaultColors;
-        const sizes = Array.isArray(row.sizes) && row.sizes.length > 0
-          ? row.sizes
-          : ["2T", "3T", "4T", "5-6Y"];
+        const sizes = Array.isArray(row.sizes) ? row.sizes : [];
 
         const images = Array.isArray(row.images) && row.images.length > 0
           ? row.images
@@ -147,7 +145,7 @@ export const productsService = {
           id: row.id,
           name: row.name,
           categoryId: row.category_id || undefined,
-          category: (row.category_id && categoryMap.get(row.category_id)) || "Everyday Basics",
+          category: (row.category_id && categoryMap.get(row.category_id)) || "Uncategorized",
           ageGroup: (row.age_group as any) || "Toddler (2-4Y)",
           gender: (row.gender as any) || "Gender Neutral",
           price: Number(row.price),
@@ -183,8 +181,11 @@ export const productsService = {
 
   /**
    * Storefront: Fetch active category names for customer catalog filtering.
+   * Keeps "All" strictly as a storefront filter option and excludes retired categories.
    */
   async getStorefrontCategories(): Promise<string[]> {
+    const allowedSet = new Set<string>(ALLOWED_PRODUCT_CATEGORIES);
+
     if (isSupabaseConfigured()) {
       const supabase = createBrowserSupabaseClient();
       const { data, error } = await supabase
@@ -194,15 +195,15 @@ export const productsService = {
         .order("display_order", { ascending: true });
 
       if (!error && Array.isArray(data) && data.length > 0) {
-        return data.map((c) => c.name);
+        const filtered = data
+          .map((c) => c.name)
+          .filter((name) => allowedSet.has(name));
+        if (filtered.length > 0) {
+          return filtered;
+        }
       }
     }
 
-    return [
-      "Dresses & Outfits",
-      "Toys & Games",
-      "Accessories",
-      "Everyday Basics",
-    ];
+    return [...ALLOWED_PRODUCT_CATEGORIES];
   },
 };

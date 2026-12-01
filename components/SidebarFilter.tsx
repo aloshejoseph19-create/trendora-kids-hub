@@ -2,7 +2,13 @@
 
 import React from "react";
 import { Filter, RotateCcw, Check, Sparkles, ChevronDown } from "lucide-react";
-import { FilterState, AgeGroup, Category, Gender } from "@/types";
+import {
+  ALLOWED_PRODUCT_CATEGORIES,
+  FilterState,
+  AgeGroup,
+  Category,
+  Gender,
+} from "@/types";
 import { AVAILABLE_COLORS, AVAILABLE_SIZES } from "@/data/products";
 import { CURRENCY_SYMBOL } from "@/lib/utils/format";
 
@@ -20,12 +26,19 @@ export const SidebarFilter: React.FC<SidebarFilterProps> = ({
   onFilterChange,
   onResetFilters,
   totalFilteredCount,
-  categories = ["Dresses & Outfits", "Toys & Games", "Accessories", "Everyday Basics"],
+  categories = [...ALLOWED_PRODUCT_CATEGORIES],
   maxPrice = 5000,
 }) => {
   const ageGroupOptions: AgeGroup[] = ["Baby (0-24M)", "Toddler (2-4Y)", "Kids (5-12Y)"];
 
-  const categoryOptions: string[] = ["All", ...Array.from(new Set(categories))];
+  const categoryOptions: string[] = [
+    "All",
+    ...Array.from(
+      new Set(
+        categories.filter((c) => ALLOWED_PRODUCT_CATEGORIES.includes(c as any))
+      )
+    ),
+  ];
 
   const genderOptions: Gender[] = ["All", "Girls", "Boys", "Gender Neutral"];
 
@@ -165,7 +178,6 @@ export const SidebarFilter: React.FC<SidebarFilterProps> = ({
                   onFilterChange({
                     ...filters,
                     gender: g,
-                    category: filters.category === "Toys & Games" ? "All" : filters.category,
                   })
                 }
                 className={`py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl text-xs font-bold border transition-all text-center ${

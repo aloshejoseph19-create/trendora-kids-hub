@@ -8,6 +8,7 @@ import { ProductFormModal } from "@/components/admin/ProductFormModal";
 import { productsService } from "@/lib/services/productsService";
 import { AdminProduct } from "@/lib/services/adminData";
 import { categoriesService } from "@/lib/services/categoriesService";
+import { ALLOWED_PRODUCT_CATEGORIES } from "@/types";
 import { useAdminNav } from "@/components/admin/AdminNavContext";
 import { formatPrice, CURRENCY_SYMBOL } from "@/lib/utils/format";
 import {
@@ -62,7 +63,11 @@ export default function AdminProductsPage() {
       ]);
       setProducts(prodRes.data);
       syncProductsMetrics(prodRes.data);
-      setAvailableCategories(catRes.data.map((c: any) => c.name));
+      setAvailableCategories(
+        catRes.data
+          .map((c: any) => c.name)
+          .filter((name: string) => ALLOWED_PRODUCT_CATEGORIES.includes(name as any))
+      );
     } catch (err: any) {
       setLoadError(err?.message || "Failed to load products from Supabase.");
     } finally {
@@ -340,20 +345,14 @@ export default function AdminProductsPage() {
             className="w-full sm:w-auto px-2.5 sm:px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-brand-blue/30 min-w-0"
           >
             <option value="All">All Categories</option>
-            {availableCategories.length > 0 ? (
-              availableCategories.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))
-            ) : (
-              <>
-                <option value="Dresses & Outfits">Dresses & Outfits</option>
-                <option value="Everyday Basics">Everyday Basics</option>
-                <option value="Toys & Games">Toys & Games</option>
-                <option value="Accessories">Accessories</option>
-              </>
-            )}
+            {(availableCategories.length > 0
+              ? availableCategories
+              : [...ALLOWED_PRODUCT_CATEGORIES]
+            ).map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
           </select>
 
           {/* Stock Status Dropdown */}

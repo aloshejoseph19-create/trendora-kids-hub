@@ -112,7 +112,7 @@ export interface StoreSettings {
   themeAccent: string;
 }
 
-// Initial Categories
+// Initial Categories (Strictly the 3 Storefront Product Categories)
 export const INITIAL_CATEGORIES: AdminCategory[] = [
   {
     id: "cat-1",
@@ -127,34 +127,23 @@ export const INITIAL_CATEGORIES: AdminCategory[] = [
   },
   {
     id: "cat-2",
-    name: "Everyday Basics",
-    slug: "everyday-basics",
-    description: "Soft rib rompers, tees, and cozy essentials for daily play.",
-    imageUrl: "/products/terry-cloth-romper.jpg",
-    accentColor: "amber",
-    displayOrder: 2,
-    productCount: 14,
-    isActive: true,
-  },
-  {
-    id: "cat-3",
     name: "Toys & Games",
     slug: "toys-and-games",
     description: "Handcrafted, non-toxic wooden heirloom toys and sensory puzzles.",
     imageUrl: "/products/wooden-rainbow-stacker.jpg",
     accentColor: "emerald",
-    displayOrder: 3,
+    displayOrder: 2,
     productCount: 9,
     isActive: true,
   },
   {
-    id: "cat-4",
+    id: "cat-3",
     name: "Accessories",
     slug: "accessories",
     description: "Sun hats, organic cotton socks, and cozy everyday accents.",
     imageUrl: "/products/organic-cotton-sunhat.jpg",
     accentColor: "sky",
-    displayOrder: 4,
+    displayOrder: 3,
     productCount: 7,
     isActive: true,
   },

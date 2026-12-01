@@ -13,7 +13,14 @@ import { CartDrawer } from "@/components/CartDrawer";
 import { SearchModal } from "@/components/SearchModal";
 import { Footer } from "@/components/Footer";
 import { PRODUCTS } from "@/data/products";
-import { Product, FilterState, AgeGroup, Category, Gender } from "@/types";
+import {
+  ALLOWED_PRODUCT_CATEGORIES,
+  Product,
+  FilterState,
+  AgeGroup,
+  Category,
+  Gender,
+} from "@/types";
 import { productsService } from "@/lib/services/productsService";
 import { useCart } from "@/context/CartContext";
 import { CheckCircle2, X } from "lucide-react";
@@ -23,10 +30,7 @@ export default function Home() {
 
   const [products, setProducts] = useState<Product[]>([]);
   const [storefrontCategories, setStorefrontCategories] = useState<string[]>([
-    "Dresses & Outfits",
-    "Toys & Games",
-    "Accessories",
-    "Everyday Basics",
+    ...ALLOWED_PRODUCT_CATEGORIES,
   ]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -46,11 +50,11 @@ export default function Home() {
         productsService.getStorefrontCategories(),
       ]);
       setProducts(res.data);
-      const productCats = res.data.map((p) => p.category).filter(Boolean);
-      const mergedCats = Array.from(new Set([...cats, ...productCats]));
-      if (mergedCats.length > 0) {
-        setStorefrontCategories(mergedCats);
-      }
+      const allowedSet = new Set<string>(ALLOWED_PRODUCT_CATEGORIES);
+      const mergedCats = cats.filter((c) => allowedSet.has(c));
+      setStorefrontCategories(
+        mergedCats.length > 0 ? mergedCats : [...ALLOWED_PRODUCT_CATEGORIES]
+      );
       const nextCeiling = Math.max(
         5000,
         ...res.data.map((p) => Math.ceil((Number(p.price) || 0) / 500) * 500)

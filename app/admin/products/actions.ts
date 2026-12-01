@@ -9,6 +9,7 @@ import {
   validateAndUploadAdminImage,
 } from "../../../lib/supabase/server";
 import { Database } from "../../../lib/supabase/types";
+import { ALLOWED_PRODUCT_CATEGORIES } from "../../../types";
 import { AdminProduct, INITIAL_PRODUCTS } from "../../../lib/services/adminData";
 
 // Server-side memory storage for local preview mode when Supabase is not configured
@@ -119,7 +120,7 @@ export async function getAdminProductsAction(): Promise<ActionResult<AdminProduc
         name: row.name,
         sku: row.sku,
         categoryId: row.category_id || undefined,
-        category: (row.category_id && categoryMap.get(row.category_id)) || "Everyday Basics",
+        category: (row.category_id && categoryMap.get(row.category_id)) || "Uncategorized",
         price: Number(row.price),
         originalPrice: row.original_price ? Number(row.original_price) : undefined,
         stock: Number(row.stock || 0),
@@ -236,7 +237,7 @@ export async function saveProductAction(input: SaveProductInput): Promise<Action
       const now = new Date().toISOString();
 
       let resolvedCategoryId: string | null = input.categoryId || null;
-      let resolvedCategoryName: string = input.categoryName || "Everyday Basics";
+      let resolvedCategoryName: string = input.categoryName || "";
 
       if (!resolvedCategoryId && input.categoryName) {
         const { data: matchedCat } = await supabase
@@ -260,6 +261,20 @@ export async function saveProductAction(input: SaveProductInput): Promise<Action
           return { success: false, error: "Validation Error: Selected category does not exist." };
         }
         resolvedCategoryName = matchedCat.name;
+      }
+
+      if (!resolvedCategoryId || !resolvedCategoryName) {
+        return {
+          success: false,
+          error: `Validation Error: Please select a valid category (${ALLOWED_PRODUCT_CATEGORIES.join(", ")}).`,
+        };
+      }
+
+      if (!ALLOWED_PRODUCT_CATEGORIES.includes(resolvedCategoryName as any)) {
+        return {
+          success: false,
+          error: `Validation Error: Category "${resolvedCategoryName}" is not permitted. Allowed categories: ${ALLOWED_PRODUCT_CATEGORIES.join(", ")}.`,
+        };
       }
 
       if (input.id) {
@@ -345,7 +360,7 @@ export async function saveProductAction(input: SaveProductInput): Promise<Action
             badge: input.badge || null,
             images: input.images,
             colors: input.colors || [],
-            sizes: input.sizes && input.sizes.length > 0 ? input.sizes : ["2T", "3T", "4T", "5-6Y"],
+            sizes: input.sizes ?? ["2T", "3T", "4T", "5-6Y"],
             age_group: input.ageGroup || "Toddler (2-4Y)",
             gender: input.gender || "Gender Neutral",
             material: input.material?.trim() || "100% Organic Cotton",
@@ -436,7 +451,7 @@ export async function saveProductAction(input: SaveProductInput): Promise<Action
       name: trimmedName,
       sku,
       categoryId: input.categoryId,
-      category: input.categoryName || "Everyday Basics",
+      category: input.categoryName || "Dresses & Outfits",
       price: priceNum,
       originalPrice: originalPriceNum || undefined,
       stock: stockNum,

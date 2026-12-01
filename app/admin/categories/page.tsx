@@ -6,6 +6,7 @@ import { AdminBadge } from "@/components/admin/AdminBadge";
 import { AdminModal } from "@/components/admin/AdminModal";
 import { categoriesService } from "@/lib/services/categoriesService";
 import { AdminCategory } from "@/lib/services/adminData";
+import { ALLOWED_PRODUCT_CATEGORIES } from "@/types";
 import {
   FolderTree,
   Plus,
@@ -62,8 +63,17 @@ export default function AdminCategoriesPage() {
 
   const openAddModal = () => {
     setEditingCategory(null);
-    setName("");
-    setSlug("");
+    const existingNames = new Set(categories.map((c) => c.name));
+    const nextCategory =
+      ALLOWED_PRODUCT_CATEGORIES.find((c) => !existingNames.has(c)) ||
+      ALLOWED_PRODUCT_CATEGORIES[0];
+    setName(nextCategory);
+    setSlug(
+      nextCategory
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)+/g, "")
+    );
     setDescription("");
     setImageUrl("/products/sunbeam-tiered-dress.jpg");
     setAccentColor("emerald");
@@ -102,8 +112,19 @@ export default function AdminCategoriesPage() {
     e.preventDefault();
     setErrorMessage(null);
 
-    if (!name.trim() || name.trim().length < 2) {
+    const trimmedName = name.trim();
+    if (!trimmedName || trimmedName.length < 2) {
       setErrorMessage("Category name must be at least 2 characters.");
+      return;
+    }
+
+    if (
+      trimmedName.toLowerCase() === "all" ||
+      !ALLOWED_PRODUCT_CATEGORIES.includes(trimmedName as any)
+    ) {
+      setErrorMessage(
+        `Only the three canonical product categories are allowed: ${ALLOWED_PRODUCT_CATEGORIES.join(", ")}. "All" is reserved for storefront filtering.`
+      );
       return;
     }
 
@@ -335,14 +356,21 @@ export default function AdminCategoriesPage() {
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
               Category Name *
             </label>
-            <input
-              type="text"
+            <select
               required
-              placeholder="e.g. Heirloom Wooden Toys"
               value={name}
               onChange={(e) => handleNameChange(e.target.value)}
               className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-blue/30 focus:border-brand-blue focus:bg-white"
-            />
+            >
+              {ALLOWED_PRODUCT_CATEGORIES.map((catName) => (
+                <option key={catName} value={catName}>
+                  {catName}
+                </option>
+              ))}
+            </select>
+            <p className="text-[11px] text-slate-400 mt-1">
+              Storefront uses &ldquo;All&rdquo; only as a filter. Database categories are restricted to the 3 options above.
+            </p>
           </div>
 
           <div>

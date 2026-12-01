@@ -50,7 +50,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
         : null;
       const initial = matchColor || product.colors[0] || null;
       setSelectedColor(initial);
-      setSelectedSize(product.sizes[0] || "");
+      setSelectedSize(product.sizes[0] || "One Size");
       setQuantity(1);
       if (initial?.image) {
         const imgIdx = product.images.indexOf(initial.image);
@@ -82,10 +82,9 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
       selectedColor ||
       product.colors[0] ||
       { name: "Default", hex: "#000000", tailwindClass: "bg-black" };
-    if (selectedSize) {
-      addToCart(product, colorToUse, selectedSize, quantity);
-      onClose();
-    }
+    const sizeToUse = selectedSize || product.sizes[0] || "One Size";
+    addToCart(product, colorToUse, sizeToUse, quantity);
+    onClose();
   };
 
   const isOutOfStock = Boolean(
@@ -312,7 +311,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
               </button>
             </div>
             <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 sm:gap-2">
-              {product.sizes.map((size) => {
+              {(product.sizes.length > 0 ? product.sizes : ["One Size"]).map((size) => {
                 const isSelected = selectedSize === size;
                 return (
                   <button

@@ -217,7 +217,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               </span>
             ) : (
               <span className="text-[9px] sm:text-[10px] text-brand-mint font-semibold block leading-none mt-0.5">
-                {product.sizes.length} sizes
+                {product.sizes.length > 0 ? `${product.sizes.length} sizes` : "One Size"}
               </span>
             )}
           </div>

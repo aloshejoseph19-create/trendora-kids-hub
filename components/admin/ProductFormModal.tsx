@@ -6,6 +6,8 @@ import { ImageUploadZone } from "./ImageUploadZone";
 import { AdminProduct } from "@/lib/services/adminData";
 import { categoriesService } from "@/lib/services/categoriesService";
 import { CURRENCY_SYMBOL } from "@/lib/utils/format";
+import { ALLOWED_PRODUCT_CATEGORIES } from "@/types";
+import { AVAILABLE_SIZES } from "@/data/products";
 import { Plus, Trash2, Tag, AlertCircle, Info } from "lucide-react";
 
 interface ProductFormModalProps {
@@ -47,7 +49,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const [name, setName] = useState("");
   const [sku, setSku] = useState("");
   const [categoryId, setCategoryId] = useState<string>("");
-  const [categoryName, setCategoryName] = useState<string>("Everyday Basics");
+  const [categoryName, setCategoryName] = useState<string>(ALLOWED_PRODUCT_CATEGORIES[0]);
   const [availableCategories, setAvailableCategories] = useState<{ id: string; name: string }[]>([]);
   const [price, setPrice] = useState<number | string>("");
   const [originalPrice, setOriginalPrice] = useState<number | string>("");
@@ -57,22 +59,37 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const [images, setImages] = useState<string[]>([]);
   const [ageGroup, setAgeGroup] = useState("Toddler (2-4Y)");
   const [gender, setGender] = useState("Gender Neutral");
+  const [sizes, setSizes] = useState<string[]>(["2T", "3T", "4T", "5-6Y"]);
   const [description, setDescription] = useState("");
   const [material, setMaterial] = useState("100% GOTS Certified Organic Cotton");
   const [careInstructions, setCareInstructions] = useState("Machine wash gentle cold, line dry in shade");
   const [features, setFeatures] = useState<string[]>(["Breathable organic fabric", "Snag-free snaps"]);
   const [newFeature, setNewFeature] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isLoadingCategories, setIsLoadingCategories] = useState(false);
   const [formError, setFormError] = useState("");
   const [categoryError, setCategoryError] = useState("");
 
-  // Load available categories dynamically from Supabase
+  // Load available categories dynamically from Supabase (restricted to canonical 3 categories)
   useEffect(() => {
+    let cancelled = false;
+
     async function loadCategories() {
       try {
+        setIsLoadingCategories(true);
         setCategoryError("");
         const res = await categoriesService.getAll();
-        const mapped = (res.data || []).map((c) => ({ id: c.id, name: c.name }));
+        if (cancelled) return;
+
+        const allowedSet = new Set<string>(ALLOWED_PRODUCT_CATEGORIES);
+        const mapped = (res.data || [])
+          .filter((c) => allowedSet.has(c.name))
+          .sort(
+            (a, b) =>
+              ALLOWED_PRODUCT_CATEGORIES.indexOf(a.name as any) -
+              ALLOWED_PRODUCT_CATEGORIES.indexOf(b.name as any)
+          )
+          .map((c) => ({ id: c.id, name: c.name }));
         setAvailableCategories(mapped);
 
         if (mapped.length > 0) {
@@ -83,25 +100,42 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             if (matched) {
               setCategoryId(matched.id);
               setCategoryName(matched.name);
+            } else {
+              setCategoryId("");
+              setCategoryName("");
             }
           } else {
             const preferred =
-              mapped.find((c) => c.name === "Dresses & Outfits") || mapped[0];
-            setCategoryId((prev) => prev || preferred.id);
+              mapped.find((c) => c.name === ALLOWED_PRODUCT_CATEGORIES[0]) || mapped[0];
+            setCategoryId((prev) => (mapped.some((c) => c.id === prev) ? prev : preferred.id));
             setCategoryName((prev) =>
               mapped.some((c) => c.name === prev) ? prev : preferred.name
             );
           }
+        } else {
+          setCategoryId("");
+          if (product && !ALLOWED_PRODUCT_CATEGORIES.includes(product.category as any)) {
+            setCategoryName("");
+          }
         }
       } catch (err: any) {
+        if (cancelled) return;
         setAvailableCategories([]);
         setCategoryError(err?.message || "Failed to load categories from database.");
+      } finally {
+        if (!cancelled) {
+          setIsLoadingCategories(false);
+        }
       }
     }
 
     if (isOpen) {
       loadCategories();
     }
+
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen, product]);
 
   // Populate form if editing
@@ -110,7 +144,11 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       setName(product.name);
       setSku(product.sku);
       setCategoryId(product.categoryId || "");
-      setCategoryName(product.category || "Everyday Basics");
+      setCategoryName(
+        ALLOWED_PRODUCT_CATEGORIES.includes(product.category as any)
+          ? product.category
+          : ""
+      );
       setPrice(product.price);
       setOriginalPrice(product.originalPrice || "");
       setStock(product.stock);
@@ -119,6 +157,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       setImages(product.images || []);
       setAgeGroup(product.ageGroup || "Toddler (2-4Y)");
       setGender(product.gender || "Gender Neutral");
+      setSizes(product.sizes && product.sizes.length > 0 ? product.sizes : []);
       setDescription(product.description || "");
       setMaterial(product.material || "100% GOTS Certified Organic Cotton");
       setCareInstructions(product.careInstructions || "Machine wash gentle cold, line dry in shade");
@@ -127,7 +166,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       setName("");
       setSku(`TK-${Math.floor(100 + Math.random() * 900)}`);
       setCategoryId("");
-      setCategoryName("Dresses & Outfits");
+      setCategoryName(ALLOWED_PRODUCT_CATEGORIES[0]);
       setPrice("");
       setOriginalPrice("");
       setStock(25);
@@ -136,6 +175,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       setImages(["/products/sunbeam-tiered-dress.jpg"]);
       setAgeGroup("Toddler (2-4Y)");
       setGender("Gender Neutral");
+      setSizes(["2T", "3T", "4T", "5-6Y"]);
       setDescription("");
       setMaterial("100% GOTS Certified Organic Cotton");
       setCareInstructions("Machine wash gentle cold, line dry in shade");
@@ -150,7 +190,15 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     const matched = availableCategories.find((c) => c.id === selectedId);
     if (matched) {
       setCategoryName(matched.name);
+    } else {
+      setCategoryName("");
     }
+  };
+
+  const handleToggleSize = (size: string) => {
+    setSizes((prev) =>
+      prev.includes(size) ? prev.filter((s) => s !== size) : [...prev, size]
+    );
   };
 
   // Discount % calculation
@@ -181,11 +229,15 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     const matchedCategory =
       availableCategories.find((c) => c.id === categoryId) ||
       availableCategories.find((c) => c.name === categoryName);
-    const resolvedCategoryId = categoryId || matchedCategory?.id || "";
-    const resolvedCategoryName = matchedCategory?.name || categoryName || "";
+    const resolvedCategoryId = matchedCategory?.id || "";
+    const resolvedCategoryName = matchedCategory?.name || "";
 
-    if (!resolvedCategoryId && availableCategories.length > 0) {
-      setFormError("Please select a category for this product.");
+    if (!resolvedCategoryId || !ALLOWED_PRODUCT_CATEGORIES.includes(resolvedCategoryName as any)) {
+      setFormError(
+        availableCategories.length === 0
+          ? "No categories found in Supabase categories table yet. Seed Dresses & Outfits, Toys & Games, and Accessories before saving."
+          : "Please select one of the three valid categories (Dresses & Outfits, Toys & Games, or Accessories)."
+      );
       return;
     }
 
@@ -221,9 +273,9 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       await onSave({
         name: name.trim(),
         sku: sku.trim() || `TK-${Date.now().toString().slice(-4)}`,
-        categoryId: resolvedCategoryId || undefined,
-        categoryName: resolvedCategoryName || "Everyday Basics",
-        category: resolvedCategoryName || "Everyday Basics",
+        categoryId: resolvedCategoryId,
+        categoryName: resolvedCategoryName,
+        category: resolvedCategoryName,
         price: numericPrice,
         originalPrice: numericOriginalPrice,
         stock: numericStock,
@@ -232,12 +284,12 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
         images,
         ageGroup,
         gender,
+        sizes,
         description: description.trim(),
         material: material.trim(),
         careInstructions: careInstructions.trim(),
         features,
         ...(product?.colors !== undefined ? { colors: product.colors } : {}),
-        ...(product?.sizes !== undefined ? { sizes: product.sizes } : {}),
       });
       onClose();
     } catch (err: any) {
@@ -293,12 +345,15 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               Category (UUID Linked) *
             </label>
             <select
-              required={availableCategories.length > 0}
+              required
+              disabled={isLoadingCategories}
               value={categoryId || availableCategories.find((c) => c.name === categoryName)?.id || ""}
               onChange={(e) => handleCategoryChange(e.target.value)}
-              className="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-blue/30 focus:border-brand-blue"
+              className="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-blue/30 focus:border-brand-blue disabled:bg-slate-50 disabled:text-slate-400"
             >
-              <option value="">Select Category...</option>
+              <option value="">
+                {isLoadingCategories ? "Loading categories..." : "Select Category..."}
+              </option>
               {availableCategories.map((cat) => (
                 <option key={cat.id} value={cat.id}>
                   {cat.name}
@@ -307,6 +362,11 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             </select>
             {categoryError && (
               <p className="text-[11px] text-rose-600 mt-1">{categoryError}</p>
+            )}
+            {!isLoadingCategories && !categoryError && availableCategories.length === 0 && (
+              <p className="text-[11px] text-amber-600 mt-1">
+                No categories found in Supabase yet. Seed Dresses &amp; Outfits, Toys &amp; Games, and Accessories first.
+              </p>
             )}
           </div>
 
@@ -508,6 +568,37 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 </option>
               ))}
             </select>
+          </div>
+        </div>
+
+        {/* Available Sizes (separate product attribute) */}
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+              Available Sizes
+            </label>
+            <span className="text-[11px] text-slate-400">
+              {sizes.length > 0 ? `${sizes.length} selected` : "Optional (e.g. for Toys/Accessories)"}
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {Array.from(new Set([...AVAILABLE_SIZES, ...sizes])).map((size) => {
+              const selected = sizes.includes(size);
+              return (
+                <button
+                  key={size}
+                  type="button"
+                  onClick={() => handleToggleSize(size)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+                    selected
+                      ? "bg-slate-900 text-white border-slate-900"
+                      : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
+                  }`}
+                >
+                  {size}
+                </button>
+              );
+            })}
           </div>
         </div>
 

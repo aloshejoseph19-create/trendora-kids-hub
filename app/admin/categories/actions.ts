@@ -8,6 +8,7 @@ import {
   hasVerifiedDevPreviewSession,
 } from "../../../lib/supabase/server";
 import { AdminCategory, INITIAL_CATEGORIES } from "../../../lib/services/adminData";
+import { ALLOWED_PRODUCT_CATEGORIES } from "../../../types";
 
 // Server memory storage for local preview mode
 let previewCategories: AdminCategory[] = [...INITIAL_CATEGORIES];
@@ -134,9 +135,31 @@ export async function saveCategoryAction(input: SaveCategoryInput): Promise<Acti
   }
 
   const trimmedName = input.name?.trim();
+  if (trimmedName) {
+    if (trimmedName.toLowerCase() === "all") {
+      return {
+        success: false,
+        error: "Validation Error: \"All\" is reserved for storefront filtering only and cannot be saved as a database category.",
+      };
+    }
+    if (!ALLOWED_PRODUCT_CATEGORIES.includes(trimmedName as any)) {
+      return {
+        success: false,
+        error: `Validation Error: Category must be one of: ${ALLOWED_PRODUCT_CATEGORIES.join(", ")}.`,
+      };
+    }
+  }
+
   const slug =
     input.slug?.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)+/g, "") ||
     (trimmedName ? trimmedName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)+/g, "") : undefined);
+
+  if (slug === "all") {
+    return {
+      success: false,
+      error: "Validation Error: Slug \"all\" is reserved for storefront filtering.",
+    };
+  }
 
   if (!input.id && (!slug || slug.length < 2)) {
     return { success: false, error: "Validation Error: Category slug must contain at least 2 alphanumeric characters." };

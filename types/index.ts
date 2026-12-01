@@ -1,6 +1,14 @@
 export type AgeGroup = "Baby (0-24M)" | "Toddler (2-4Y)" | "Kids (5-12Y)";
 
-export type Category = "All" | "Dresses & Outfits" | "Toys & Games" | "Accessories" | "Everyday Basics";
+export const ALLOWED_PRODUCT_CATEGORIES = [
+  "Dresses & Outfits",
+  "Toys & Games",
+  "Accessories",
+] as const;
+
+export type ProductCategoryName = (typeof ALLOWED_PRODUCT_CATEGORIES)[number];
+
+export type Category = "All" | ProductCategoryName;
 
 export type Gender = "All" | "Girls" | "Boys" | "Gender Neutral";
 
@@ -14,7 +22,7 @@ export interface ColorSwatch {
 export interface Product {
   id: string;
   name: string;
-  category: "Dresses & Outfits" | "Toys & Games" | "Accessories" | "Everyday Basics" | string;
+  category: ProductCategoryName | string;
   categories?: Category[];
   categoryId?: string;
   ageGroup: AgeGroup;
